@@ -1,0 +1,56 @@
+@baseUrl = http://localhost:3000/v1/bookings
+
+### อ่านรายการจองทั้งหมด พร้อมค่าแบ่งหน้าเริ่มต้น
+GET {{baseUrl}}
+
+### กรองห้องและวันที่พร้อมกัน
+GET {{baseUrl}}?room=R301&date=2026-12-08&page=1&limit=5
+
+### ค้นจากชื่อผู้จอง
+GET {{baseUrl}}/search?q=สมชาย&page=1&limit=10
+
+### อ่านรายการจองตาม id
+GET {{baseUrl}}/1
+
+### สร้างการจอง (คาดหวัง 201)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "room": "R301",
+  "bookedBy": "ผู้จองตัวอย่าง",
+  "date": "2026-12-15",
+  "startHour": 9,
+  "hours": 2
+}
+
+### แก้เวลาเริ่ม (คาดหวัง 200)
+PATCH {{baseUrl}}/1
+Content-Type: application/json
+
+{
+  "startHour": 10
+}
+
+### ลบการจอง (คาดหวัง 204)
+DELETE {{baseUrl}}/10
+
+### ข้อมูลผิด: วันที่ไม่มีจริง (คาดหวัง 400)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "room": "R301",
+  "bookedBy": "ผู้จองตัวอย่าง",
+  "date": "2026-02-30",
+  "startHour": 9,
+  "hours": 2
+}
+
+### ข้อมูลผิด: startHour เกินช่วง 8 ถึง 18 (คาดหวัง 400)
+PATCH {{baseUrl}}/1
+Content-Type: application/json
+
+{
+  "startHour": 20
+}

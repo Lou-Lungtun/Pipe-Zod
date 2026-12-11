@@ -1,0 +1,51 @@
+@baseUrl = http://localhost:3000/v1/menus
+
+### อ่านรายการทั้งหมด พร้อมค่าแบ่งหน้าเริ่มต้น
+GET {{baseUrl}}
+
+### กรองร้านและราคาสูงสุดพร้อมกัน (ทั้งสองเงื่อนไขต้องตรง)
+GET {{baseUrl}}?shop=หวานใจ&maxPrice=40&page=1&limit=5
+
+### ค้นจากชื่ออาหารหรือชื่อร้าน
+GET {{baseUrl}}/search?q=หวาน&page=1&limit=10
+
+### อ่านเมนูตาม id
+GET {{baseUrl}}/1
+
+### เพิ่มเมนูใหม่ (คาดหวัง 201)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "name": "ข้าวไข่เจียว",
+  "shop": "ครัวทดลอง",
+  "category": "rice",
+  "price": 40,
+  "spicyLevel": 0
+}
+
+### แก้เฉพาะราคา (คาดหวัง 200)
+PATCH {{baseUrl}}/1
+Content-Type: application/json
+
+{
+  "price": 55
+}
+
+### ลบเมนู (คาดหวัง 204)
+DELETE {{baseUrl}}/10
+
+### ข้อมูลผิด: category ไม่อยู่ในตัวเลือก (คาดหวัง 400)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "name": "เมนูที่ไม่มีหมวด",
+  "shop": "ร้านทดลอง",
+  "category": "snack",
+  "price": 40,
+  "spicyLevel": 0
+}
+
+### ข้อมูลผิด: maxPrice เป็นค่าติดลบ (คาดหวัง 400)
+GET {{baseUrl}}?maxPrice=-1

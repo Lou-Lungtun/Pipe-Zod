@@ -1,0 +1,56 @@
+@baseUrl = http://localhost:3000/v1/equipments
+
+### GET รายการทั้งหมด พร้อม pagination ค่าเริ่มต้น
+GET {{baseUrl}}
+
+### GET กรอง type และ status พร้อมกัน
+GET {{baseUrl}}?type=camera&status=available&page=1&limit=5
+
+### GET หาชื่อ (ไม่แยกตัวพิมพ์ใหญ่เล็ก)
+GET {{baseUrl}}/search?q=กล้อง
+
+### GET รายตัว
+GET {{baseUrl}}/1
+
+### POST สร้างอุปกรณ์ (สำเร็จ: 201)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "name": "กล้องทดลองตัวใหม่",
+  "type": "camera",
+  "status": "available",
+  "pricePerDay": 250,
+  "year": 2568
+}
+
+### PATCH แก้เฉพาะช่องที่ส่ง (สำเร็จ: 200)
+PATCH {{baseUrl}}/1
+Content-Type: application/json
+
+{
+  "status": "borrowed"
+}
+
+### DELETE ลบรายการ (สำเร็จ: 204)
+DELETE {{baseUrl}}/10
+
+### ข้อมูลผิด: type ไม่อยู่ในค่าที่อนุญาต (400)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "name": "อุปกรณ์ผิดประเภท",
+  "type": "tablet",
+  "status": "available",
+  "pricePerDay": 100,
+  "year": 2568
+}
+
+### ข้อมูลผิด: year อยู่นอกช่วงที่ตั้งค่า (400)
+PATCH {{baseUrl}}/1
+Content-Type: application/json
+
+{
+  "year": 2570
+}
