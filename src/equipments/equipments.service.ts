@@ -1,8 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Equipment, equipments } from './equipments.data.js';
-// service รับ DTO ที่ controller เช็กข้อมูลและเตรียมไว้แล้ว
-import { CreateEquipmentDto } from './dto/create-equipment.dto.js';
-import { UpdateEquipmentDto } from './dto/update-equipment.dto.js';
+import { parseWithZod } from '../common/pipes/zod-validation.pipe.js';
+import { CreateEquipmentSchema } from './schemas/equipment.schema.js';
+import type {
+  CreateEquipmentDto,
+  UpdateEquipmentDto,
+} from './schemas/equipment.schema.js';
 
 @Injectable()
 export class EquipmentsService {
@@ -10,10 +13,10 @@ export class EquipmentsService {
   private items: Equipment[] = [...equipments];
   private nextId = 11;
 
-  findAll(filters: { type?: string; status?: string }, page: number, limit: number) {
-    // filter ซ้อนกัน จึงเมื่อส่ง type และ status มาพร้อมกันจะต้องตรงทั้งคู่
+  findAll(filters: { category?: string; status?: string }, page: number, limit: number) {
+    // filter ซ้อนกัน จึงเมื่อส่ง category และ status มาพร้อมกันต้องตรงทั้งคู่
     const filtered = this.items.filter((item) =>
-      (!filters.type || item.type === filters.type) &&
+      (!filters.category || item.category === filters.category) &&
       (!filters.status || item.status === filters.status),
     );
     // คิดจุดเริ่มของหน้าที่ขอ แล้วตัดเอาเฉพาะรายการในหน้านั้น
@@ -47,7 +50,16 @@ export class EquipmentsService {
   update(id: number, changes: UpdateEquipmentDto): Equipment {
     // เรียก findOne ก่อนเพื่อให้ได้ 404 หากไม่พบ จากนั้นผสานเฉพาะค่าที่ส่งมา
     const item = this.findOne(id);
-    Object.assign(item, changes);
+    // ตรวจค่าหลังรวม เพื่อไม่ให้ PATCH แยกช่องแล้วละเมิดกฎ repair/ราคา
+    const validated = parseWithZod(CreateEquipmentSchema, {
+      name: item.name,
+      category: item.category,
+      status: item.status,
+      pricePerDay: item.pricePerDay,
+      year: item.year,
+      ...changes,
+    });
+    Object.assign(item, validated);
     return item;
   }
 

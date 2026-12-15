@@ -2,9 +2,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 // ดึงชนิด Booking และข้อมูลเริ่มต้นจากไฟล์ data
 import { Booking, bookings } from './bookings.data.js';
-// service ใช้ DTO เป็นรูปแบบข้อมูลรับเข้าเหมือนกับระบบหนังสือ
-import { CreateBookingDto } from './dto/create-booking.dto.js';
-import { UpdateBookingDto } from './dto/update-booking.dto.js';
+import { parseWithZod } from '../common/pipes/zod-validation.pipe.js';
+import { CreateBookingSchema } from './schemas/booking.schema.js';
+import type { CreateBookingDto, UpdateBookingDto } from './schemas/booking.schema.js';
 
 // Injectable ให้ NestJS ดูแลสร้าง service นี้
 @Injectable()
@@ -61,8 +61,16 @@ export class BookingsService {
   update(id: number, changes: UpdateBookingDto): Booking {
     // ค้นข้อมูลก่อน ถ้าไม่พบจะได้ 404
     const booking = this.findOne(id);
-    // ดึงค่าที่ส่งมาทับค่าช่องเดิม
-    Object.assign(booking, changes);
+    // ตรวจเวลาหลังรวม เพื่อไม่ให้ PATCH ทำให้เวลาสิ้นสุดเกิน 20:00
+    const validated = parseWithZod(CreateBookingSchema, {
+      room: booking.room,
+      bookedBy: booking.bookedBy,
+      date: booking.date,
+      startHour: booking.startHour,
+      hours: booking.hours,
+      ...changes,
+    });
+    Object.assign(booking, validated);
     // ส่งค่าหลังแก้ไข
     return booking;
   }

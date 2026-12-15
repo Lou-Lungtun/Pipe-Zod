@@ -2,9 +2,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 // ดึงชนิดข้อมูล Menu และลิสต์เมนูตั้งต้นเข้ามาใช้
 import { Menu, menus } from './menus.data.js';
-// service ใช้ DTO เป็นชนิดข้อมูลรับเข้า เหมือนรูปแบบใน Books API
-import { CreateMenuDto } from './dto/create-menu.dto.js';
-import { UpdateMenuDto } from './dto/update-menu.dto.js';
+// service ใช้ type ที่อนุมานจาก Zod schema เป็นชนิดข้อมูลรับเข้า
+import { parseWithZod } from '../common/pipes/zod-validation.pipe.js';
+import { CreateMenuSchema } from './schemas/menu.schema.js';
+import type { CreateMenuDto, UpdateMenuDto } from './schemas/menu.schema.js';
 
 // Injectable ทำให้ NestJS สร้าง service นี้และส่งให้ controller ได้
 @Injectable()
@@ -14,10 +15,11 @@ export class MenusService {
   // ข้อมูลเริ่มต้นมี id ถึง 10 ดังนั้น id ใหม่เริ่มที่ 11
   private nextId = 11;
 
-  // ค้นรายการทั้งหมด โดยใช้ shop และ maxPrice เป็นตัวกรองได้
-  findAll(shop: string | undefined, maxPrice: number | undefined, page: number, limit: number) {
-    // เงื่อนไขทั้งสองเช็กแยกกันและเชื่อมด้วย AND เมื่อส่งมาพร้อมกันจึงต้องผ่านทั้งคู่
+  // ค้นรายการโดยกรอง category, ร้าน และราคาสูงสุด
+  findAll(category: string | undefined, shop: string | undefined, maxPrice: number | undefined, page: number, limit: number) {
+    // เมื่อส่งตัวกรองหลายค่า รายการต้องผ่านทุกเงื่อนไขที่ระบุ
     const filtered = this.items.filter((menu) =>
+      (!category || menu.category === category) &&
       (!shop || menu.shop.toLowerCase().includes(shop.toLowerCase())) &&
       (maxPrice === undefined || menu.price <= maxPrice),
     );
@@ -63,7 +65,16 @@ export class MenusService {
     // เช็กว่ามีรายการก่อน ถ้าไม่มี findOne จะส่ง 404
     const menu = this.findOne(id);
     // คัดลอกค่าที่ส่งมาทับช่องเดิม ส่วนช่องอื่นยังคงเดิม
-    Object.assign(menu, changes);
+    // ตรวจข้อมูลหลังรวม เพื่อบังคับกฎระดับความเผ็ดกับหมวดหมู่ใน PATCH ด้วย
+    const validated = parseWithZod(CreateMenuSchema, {
+      name: menu.name,
+      shop: menu.shop,
+      category: menu.category,
+      price: menu.price,
+      spicyLevel: menu.spicyLevel,
+      ...changes,
+    });
+    Object.assign(menu, validated);
     // ส่งค่าหลังแก้ไขกลับไป
     return menu;
   }
